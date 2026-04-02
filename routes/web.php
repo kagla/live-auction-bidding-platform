@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuctionController;
+use App\Http\Controllers\AutoBidController;
 use App\Http\Controllers\BidController;
+use App\Http\Controllers\BuyNowController;
+use App\Http\Controllers\MyAuctionController;
+use App\Http\Controllers\MyBidController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +24,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/auctions/{auction}/bids', [BidController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('bids.store');
+
+    Route::post('/auctions/{auction}/auto-bid', [AutoBidController::class, 'store'])->name('auto-bid.store');
+    Route::delete('/auctions/{auction}/auto-bid', [AutoBidController::class, 'destroy'])->name('auto-bid.destroy');
+
+    Route::post('/auctions/{auction}/buy-now', [BuyNowController::class, 'store'])->name('buy-now.store');
+
+    Route::get('/my/bids', [MyBidController::class, 'index'])->name('my.bids');
+    Route::get('/my/auctions', [MyAuctionController::class, 'index'])->name('my.auctions');
 });
 
 // Public show route (after /auctions/create to avoid wildcard conflict)

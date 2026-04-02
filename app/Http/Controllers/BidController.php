@@ -57,6 +57,8 @@ class BidController extends Controller
             broadcast(new BidPlaced($auction, $bid))->toOthers();
         });
 
+        app(\App\Services\AutoBidService::class)->trigger($auction->fresh());
+
         return back()->with('success', '입찰이 완료되었습니다!');
     }
 }
