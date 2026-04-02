@@ -28,6 +28,11 @@
                     <x-nav-link :href="route('my.auctions')" :active="request()->routeIs('my.auctions')">
                         내 경매
                     </x-nav-link>
+                    @if(auth()->check() && auth()->user()->isAdmin())
+                    <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                        관리자
+                    </x-nav-link>
+                    @endif
                     @endauth
                 </div>
             </div>
@@ -103,6 +108,11 @@
             <x-responsive-nav-link :href="route('my.auctions')" :active="request()->routeIs('my.auctions')">
                 내 경매
             </x-responsive-nav-link>
+            @if(auth()->check() && auth()->user()->isAdmin())
+            <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                관리자
+            </x-responsive-nav-link>
+            @endif
             @endauth
         </div>
 
