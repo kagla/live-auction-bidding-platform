@@ -3,15 +3,18 @@
 use App\Http\Controllers\Admin\AuctionController as AdminAuctionController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\InquiryController as AdminInquiryController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\AutoBidController;
 use App\Http\Controllers\BidController;
 use App\Http\Controllers\BuyNowController;
+use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\MyAuctionController;
 use App\Http\Controllers\MyBidController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuestionController;
 use Illuminate\Support\Facades\Route;
 
 // Public auction routes
@@ -33,6 +36,14 @@ Route::middleware('auth')->group(function () {
     Route::delete('/auctions/{auction}/auto-bid', [AutoBidController::class, 'destroy'])->name('auto-bid.destroy');
 
     Route::post('/auctions/{auction}/buy-now', [BuyNowController::class, 'store'])->name('buy-now.store');
+
+    Route::post('/auctions/{auction}/questions', [QuestionController::class, 'store'])->name('questions.store');
+    Route::post('/questions/{auctionQuestion}/answer', [QuestionController::class, 'answer'])->name('questions.answer');
+
+    Route::get('/inquiries', [InquiryController::class, 'index'])->name('inquiries.index');
+    Route::post('/inquiries', [InquiryController::class, 'store'])->name('inquiries.store');
+    Route::get('/inquiries/{inquiry}', [InquiryController::class, 'show'])->name('inquiries.show');
+    Route::post('/inquiries/{inquiry}/messages', [InquiryController::class, 'sendMessage'])->name('inquiries.messages');
 
     Route::get('/my/bids', [MyBidController::class, 'index'])->name('my.bids');
     Route::get('/my/auctions', [MyAuctionController::class, 'index'])->name('my.auctions');
@@ -70,6 +81,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('admin.users.role');
     Route::patch('/users/{user}/ban', [AdminUserController::class, 'ban'])->name('admin.users.ban');
+
+    Route::get('/inquiries', [AdminInquiryController::class, 'index'])->name('admin.inquiries.index');
+    Route::get('/inquiries/{inquiry}', [AdminInquiryController::class, 'show'])->name('admin.inquiries.show');
+    Route::post('/inquiries/{inquiry}/messages', [AdminInquiryController::class, 'sendMessage'])->name('admin.inquiries.messages');
+    Route::patch('/inquiries/{inquiry}/close', [AdminInquiryController::class, 'close'])->name('admin.inquiries.close');
 });
 
 require __DIR__.'/auth.php';
