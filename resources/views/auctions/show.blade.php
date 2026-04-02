@@ -197,7 +197,66 @@
 
                     <!-- Q&A -->
                     <div x-show="tab === 'qna'" x-cloak>
-                        <p class="text-gray-500 text-center py-8">Q&A 기능은 곧 추가됩니다.</p>
+                        @if($auction->questions->isEmpty())
+                            <p class="text-gray-500 text-center py-8">아직 질문이 없습니다.</p>
+                        @else
+                            <div class="space-y-6">
+                                @foreach($auction->questions->sortByDesc('created_at') as $question)
+                                    <div class="border rounded-lg p-4">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="font-medium text-gray-900">{{ $question->user->name }}</span>
+                                            <span class="text-sm text-gray-500">{{ $question->created_at->format('Y-m-d H:i') }}</span>
+                                        </div>
+                                        <p class="text-gray-700 mb-3">{{ $question->question }}</p>
+
+                                        @if($question->answer)
+                                            <div class="bg-blue-50 rounded-lg p-3 mt-2">
+                                                <div class="flex items-center justify-between mb-1">
+                                                    <span class="text-sm font-medium text-blue-800">답변</span>
+                                                    <span class="text-xs text-blue-600">{{ $question->answered_at->format('Y-m-d H:i') }}</span>
+                                                </div>
+                                                <p class="text-blue-900">{{ $question->answer }}</p>
+                                            </div>
+                                        @elseif(auth()->check() && (auth()->id() === $auction->user_id || auth()->user()->isAdmin()))
+                                            <form action="{{ route('questions.answer', $question) }}" method="POST" class="mt-2">
+                                                @csrf
+                                                <textarea name="answer" rows="2" required maxlength="1000"
+                                                          class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                                          placeholder="답변을 입력하세요..."></textarea>
+                                                @error('answer')
+                                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                                @enderror
+                                                <button type="submit"
+                                                        class="mt-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition">
+                                                    답변하기
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @auth
+                            <form action="{{ route('questions.store', $auction) }}" method="POST" class="mt-6 border-t pt-4">
+                                @csrf
+                                <label for="question" class="block text-sm font-medium text-gray-700 mb-1">질문하기</label>
+                                <textarea name="question" id="question" rows="3" required maxlength="1000"
+                                          class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                          placeholder="궁금한 점을 질문해 주세요...">{{ old('question') }}</textarea>
+                                @error('question')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                                <button type="submit"
+                                        class="mt-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-md transition">
+                                    질문 등록
+                                </button>
+                            </form>
+                        @else
+                            <p class="mt-6 text-center text-gray-500 border-t pt-4">
+                                질문하려면 <a href="{{ route('login') }}" class="text-indigo-600 hover:underline font-semibold">로그인</a>이 필요합니다.
+                            </p>
+                        @endauth
                     </div>
                 </div>
             </div>

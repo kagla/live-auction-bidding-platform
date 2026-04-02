@@ -79,7 +79,7 @@ class AuctionController extends Controller
 
     public function show(Auction $auction)
     {
-        $auction->load(['images', 'category', 'user', 'bids.user']);
+        $auction->load(['images', 'category', 'user', 'bids.user', 'questions.user']);
 
         // Track viewer
         if (auth()->check()) {
