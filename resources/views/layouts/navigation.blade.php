@@ -21,6 +21,14 @@
                     <x-nav-link :href="route('auctions.create')" :active="request()->routeIs('auctions.create')">
                         경매 등록
                     </x-nav-link>
+                    @auth
+                    <x-nav-link :href="route('my.bids')" :active="request()->routeIs('my.bids')">
+                        내 입찰
+                    </x-nav-link>
+                    <x-nav-link :href="route('my.auctions')" :active="request()->routeIs('my.auctions')">
+                        내 경매
+                    </x-nav-link>
+                    @endauth
                 </div>
             </div>
 
@@ -88,6 +96,14 @@
             <x-responsive-nav-link :href="route('auctions.create')" :active="request()->routeIs('auctions.create')">
                 경매 등록
             </x-responsive-nav-link>
+            @auth
+            <x-responsive-nav-link :href="route('my.bids')" :active="request()->routeIs('my.bids')">
+                내 입찰
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('my.auctions')" :active="request()->routeIs('my.auctions')">
+                내 경매
+            </x-responsive-nav-link>
+            @endauth
         </div>
 
         <!-- Responsive Settings Options -->
