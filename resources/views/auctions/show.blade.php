@@ -50,7 +50,7 @@
                     <div class="space-y-3 mb-6 border-t border-b py-4">
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">현재가</span>
-                            <span class="text-2xl font-bold text-red-600">{{ number_format($auction->current_price) }}원</span>
+                            <span class="text-2xl font-bold text-red-600" data-current-price>{{ number_format($auction->current_price) }}원</span>
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">시작가</span>
@@ -68,7 +68,7 @@
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600">입찰 횟수</span>
-                            <span class="text-gray-800">{{ $auction->bid_count ?? 0 }}회</span>
+                            <span class="text-gray-800" data-bid-count>{{ $auction->bid_count ?? 0 }}회</span>
                         </div>
                     </div>
 
@@ -80,9 +80,56 @@
                         </div>
                     </div>
 
-                    <!-- Bid Form Placeholder -->
-                    <div class="bg-gray-50 rounded-lg p-4 text-center text-gray-500" id="bid-section">
-                        입찰 기능은 곧 추가됩니다.
+                    <!-- Bid Form -->
+                    <div class="bg-gray-50 rounded-lg p-4" id="bid-section">
+                        @auth
+                            @if($auction->user_id !== auth()->id() && $auction->isActive())
+                                <form action="{{ route('bids.store', $auction) }}" method="POST" class="space-y-3">
+                                    @csrf
+                                    <div>
+                                        <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">입찰 금액 (원)</label>
+                                        <input type="number"
+                                               name="amount"
+                                               id="amount"
+                                               value="{{ old('amount', $auction->current_price + $auction->bid_increment) }}"
+                                               min="{{ $auction->current_price + $auction->bid_increment }}"
+                                               step="{{ $auction->bid_increment }}"
+                                               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                               required>
+                                        @error('amount')
+                                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                        @enderror
+                                        @error('auction')
+                                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    <button type="submit"
+                                            class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-md transition">
+                                        입찰하기
+                                    </button>
+                                </form>
+
+                                @if($auction->buy_now_price)
+                                    <a href="#"
+                                       class="mt-2 block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-md transition">
+                                        즉시구매 ({{ number_format($auction->buy_now_price) }}원)
+                                    </a>
+                                @endif
+
+                                <button type="button"
+                                        class="mt-2 w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-md transition">
+                                    자동 입찰 설정
+                                </button>
+                            @elseif($auction->user_id === auth()->id())
+                                <p class="text-center text-gray-500">본인의 경매에는 입찰할 수 없습니다.</p>
+                            @else
+                                <p class="text-center text-gray-500">이 경매는 종료되었습니다.</p>
+                            @endif
+                        @else
+                            <p class="text-center text-gray-500">
+                                입찰하려면 <a href="{{ route('login') }}" class="text-indigo-600 hover:underline font-semibold">로그인</a>이 필요합니다.
+                            </p>
+                        @endauth
                     </div>
 
                     <!-- Edit Button -->
@@ -158,6 +205,42 @@
     </div>
 
     @push('scripts')
-    {{-- Reserved for future Echo integration --}}
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof window.Echo !== 'undefined') {
+            window.Echo.channel('auction.{{ $auction->id }}')
+                .listen('BidPlaced', (e) => {
+                    // Update price display
+                    const priceEl = document.querySelector('[data-current-price]');
+                    if (priceEl) {
+                        priceEl.textContent = Number(e.current_price).toLocaleString() + '원';
+                    }
+
+                    // Update bid count
+                    const countEl = document.querySelector('[data-bid-count]');
+                    if (countEl) {
+                        countEl.textContent = e.bid_count + '회';
+                    }
+
+                    // Update bid form min value and default
+                    const amountInput = document.getElementById('amount');
+                    if (amountInput) {
+                        const minBid = Number(e.current_price) + {{ $auction->bid_increment }};
+                        amountInput.min = minBid;
+                        amountInput.value = minBid;
+                    }
+                })
+                .listen('AuctionExtended', (e) => {
+                    // Dispatch event for countdown component
+                    window.dispatchEvent(new CustomEvent('auction-extended', {
+                        detail: { new_ends_at: e.new_ends_at }
+                    }));
+                })
+                .listen('AuctionEnded', (e) => {
+                    location.reload();
+                });
+        }
+    });
+    </script>
     @endpush
 </x-app-layout>

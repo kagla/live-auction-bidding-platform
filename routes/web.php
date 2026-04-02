@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuctionController;
+use App\Http\Controllers\BidController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/auctions', [AuctionController::class, 'store'])->name('auctions.store');
     Route::get('/auctions/{auction}/edit', [AuctionController::class, 'edit'])->name('auctions.edit');
     Route::put('/auctions/{auction}', [AuctionController::class, 'update'])->name('auctions.update');
+
+    Route::post('/auctions/{auction}/bids', [BidController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('bids.store');
 });
 
 // Public show route (after /auctions/create to avoid wildcard conflict)
