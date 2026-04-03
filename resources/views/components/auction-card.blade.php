@@ -13,7 +13,7 @@
                     src="{{ Storage::url($thumbPath) }}"
                     alt="{{ $auction->title }}"
                     class="w-full h-48 object-cover"
-                    onerror="this.src='{{ Storage::url($firstImage->path) }}'"
+                    onerror="this.onerror=null;this.src='{{ Storage::url($firstImage->path) }}';"
                 >
             @else
                 <div class="w-full h-48 flex items-center justify-center text-gray-400">

@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->validateCsrfTokens(except: [
             'payments/callback',
+            'payments/*/return',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

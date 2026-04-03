@@ -80,6 +80,24 @@
                                     @endif
                                 </div>
                             </a>
+                            @if($isWinner)
+                                @php
+                                    $payment = \App\Models\Payment::where('auction_id', $auction->id)->where('user_id', auth()->id())->first();
+                                @endphp
+                                <div class="px-4 pb-4 flex justify-end">
+                                    @if($payment && $payment->status === 'paid')
+                                        <a href="{{ route('payments.detail', $auction) }}"
+                                           class="inline-flex items-center px-3 py-1.5 bg-green-100 text-green-700 text-sm font-semibold rounded-md hover:bg-green-200 transition">
+                                            결제 완료 — 상세 보기
+                                        </a>
+                                    @else
+                                        <a href="{{ route('payments.checkout', $auction) }}"
+                                           class="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-md transition">
+                                            💳 결제하기 ({{ number_format($auction->current_price) }}원)
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

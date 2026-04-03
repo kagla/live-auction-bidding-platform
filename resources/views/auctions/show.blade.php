@@ -83,8 +83,24 @@
                     <!-- Bid Form -->
                     <div class="bg-gray-50 rounded-lg p-4" id="bid-section">
                         @auth
+                            @php
+                                $myAutoBid = $auction->autoBids()->where('user_id', auth()->id())->where('is_active', true)->first();
+                                $autoBidExceeded = $myAutoBid && $myAutoBid->max_amount < ($auction->current_price + $auction->bid_increment);
+                            @endphp
                             @if($auction->user_id !== auth()->id() && $auction->isActive())
-                                <form action="{{ route('bids.store', $auction) }}" method="POST" class="space-y-3">
+                                @php
+                                    $lastBid = $auction->bids->sortByDesc('amount')->first();
+                                    $isHighestBidder = $lastBid && $lastBid->user_id === auth()->id();
+                                @endphp
+                                <form action="{{ route('bids.store', $auction) }}" method="POST" class="space-y-3"
+                                      onsubmit="
+                                          @if($isHighestBidder)
+                                              alert('이미 최고 입찰자입니다. (현재가: ₩{{ number_format($auction->current_price) }})\n\n추가 입찰이 필요하지 않습니다.'); return false;
+                                          @elseif($myAutoBid && ($autoBidExceeded || !$myAutoBid->is_active))
+                                              return confirm('자동 입찰이 최대 금액(₩{{ number_format($myAutoBid->max_amount) }})을 초과하여 종료된 상태입니다.\n\n수동으로 직접 입찰하시겠습니까?');
+                                          @endif
+                                      "
+                                >
                                     @csrf
                                     <div>
                                         <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">입찰 금액 (원)</label>
@@ -110,24 +126,91 @@
                                 </form>
 
                                 @if($auction->buy_now_price)
-                                    <a href="#"
-                                       class="mt-2 block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-md transition">
-                                        즉시구매 ({{ number_format($auction->buy_now_price) }}원)
-                                    </a>
+                                    <form action="{{ route('buy-now.store', $auction) }}" method="POST" class="mt-2"
+                                          onsubmit="return confirm('₩{{ number_format($auction->buy_now_price) }}에 즉시구매 하시겠습니까?');">
+                                        @csrf
+                                        <button type="submit"
+                                                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-md transition">
+                                            즉시구매 ({{ number_format($auction->buy_now_price) }}원)
+                                        </button>
+                                    </form>
                                 @endif
 
-                                <button type="button"
-                                        class="mt-2 w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-md transition">
-                                    자동 입찰 설정
-                                </button>
+                                {{-- 자동 입찰 설정 --}}
+                                <div x-data="{ open: false }" class="mt-2">
+                                    @if($myAutoBid && $myAutoBid->is_active && !$autoBidExceeded)
+                                        <div class="flex gap-2">
+                                            <div class="flex-1 bg-purple-50 border border-purple-200 text-purple-700 py-3 px-4 rounded-md text-center text-sm font-semibold">
+                                                자동 입찰 중: 최대 ₩{{ number_format($myAutoBid->max_amount) }}
+                                            </div>
+                                            <form action="{{ route('auto-bid.destroy', $auction) }}" method="POST">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-md transition">
+                                                    취소
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @elseif($myAutoBid && ($autoBidExceeded || !$myAutoBid->is_active))
+                                        <div class="bg-red-50 border border-red-200 text-red-600 py-3 px-4 rounded-md text-center text-sm font-semibold mb-2">
+                                            자동 입찰 종료: 최대 금액(₩{{ number_format($myAutoBid->max_amount) }})을 초과했습니다.
+                                        </div>
+                                    @else
+                                        <button @click="open = !open" type="button"
+                                                class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-md transition">
+                                            자동 입찰 설정
+                                        </button>
+                                        <form x-show="open" x-cloak action="{{ route('auto-bid.store', $auction) }}" method="POST"
+                                              class="mt-2 p-3 bg-gray-50 rounded-md border space-y-2">
+                                            @csrf
+                                            <label class="block text-sm text-gray-600">최대 입찰 금액 (원)</label>
+                                            <input type="number" name="max_amount"
+                                                   min="{{ $auction->current_price + $auction->bid_increment }}"
+                                                   step="{{ $auction->bid_increment }}"
+                                                   placeholder="{{ number_format($auction->current_price + $auction->bid_increment) }}"
+                                                   class="w-full rounded-md border-gray-300 text-sm" required>
+                                            @error('max_amount') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror
+                                            <p class="text-xs text-gray-400">다른 사람이 입찰하면 이 금액까지 자동으로 입찰합니다.</p>
+                                            <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 rounded-md text-sm transition">
+                                                자동 입찰 시작
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             @elseif($auction->user_id === auth()->id())
                                 <p class="text-center text-gray-500">본인의 경매에는 입찰할 수 없습니다.</p>
                             @else
-                                <p class="text-center text-gray-500">이 경매는 종료되었습니다.</p>
+                                @if($auction->status === 'ended' && $auction->winner_id === auth()->id())
+                                    @php
+                                        $payment = \App\Models\Payment::where('auction_id', $auction->id)->where('user_id', auth()->id())->first();
+                                    @endphp
+                                    <div class="text-center space-y-3">
+                                        <p class="text-green-600 font-bold text-lg">🎉 축하합니다! 낙찰되었습니다!</p>
+                                        <p class="text-gray-600">낙찰가: <span class="font-bold">₩{{ number_format($auction->current_price) }}</span></p>
+                                        @if($payment && $payment->status === 'paid')
+                                            <a href="{{ route('payments.detail', $auction) }}" class="inline-block px-4 py-2 bg-green-100 text-green-700 font-semibold rounded-md hover:bg-green-200 transition">결제 완료 — 상세 보기</a>
+                                        @else
+                                            <a href="{{ route('payments.checkout', $auction) }}"
+                                               class="block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-md transition text-center">
+                                                💳 결제하기 ({{ number_format($auction->current_price) }}원)
+                                            </a>
+                                        @endif
+                                    </div>
+                                @else
+                                    @if($auction->status === 'pending')
+                                        <div class="text-center space-y-2">
+                                            <p class="text-yellow-600 font-bold text-lg">경매 시작 예정</p>
+                                            <p class="text-gray-500 text-sm">{{ $auction->starts_at->format('Y년 m월 d일 H:i') }}에 시작됩니다.</p>
+                                        </div>
+                                    @else
+                                        <p class="text-center text-gray-500">이 경매는 종료되었습니다.</p>
+                                    @endif
+                                @endif
                             @endif
                         @else
                             <p class="text-center text-gray-500">
-                                입찰하려면 <a href="{{ route('login') }}" class="text-indigo-600 hover:underline font-semibold">로그인</a>이 필요합니다.
+                                입찰하려면 <a href="{{ route('login', ['redirect' => url()->current()]) }}" class="text-indigo-600 hover:underline font-semibold">로그인</a>이 필요합니다.
                             </p>
                         @endauth
                     </div>
@@ -147,18 +230,19 @@
             </div>
 
             <!-- Tabbed Section -->
-            <div class="mt-8 bg-white rounded-lg shadow-sm" x-data="{ tab: 'description' }">
+            <div class="mt-8 bg-white rounded-lg shadow-sm" x-data="{ tab: new URLSearchParams(window.location.search).get('tab') || 'history' }" id="tabs"
+                 x-init="$watch('tab', val => { const url = new URL(window.location); url.searchParams.set('tab', val); history.replaceState(null, '', url); })">
                 <!-- Tabs -->
                 <div class="border-b flex">
-                    <button @click="tab = 'description'"
-                            :class="tab === 'description' ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'"
-                            class="px-6 py-4 text-sm font-medium transition">
-                        상품 설명
-                    </button>
                     <button @click="tab = 'history'"
                             :class="tab === 'history' ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'"
                             class="px-6 py-4 text-sm font-medium transition">
                         입찰 히스토리
+                    </button>
+                    <button @click="tab = 'description'"
+                            :class="tab === 'description' ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'"
+                            class="px-6 py-4 text-sm font-medium transition">
+                        상품 설명
                     </button>
                     <button @click="tab = 'qna'"
                             :class="tab === 'qna' ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'"
@@ -182,7 +266,7 @@
                             <p class="text-gray-500 text-center py-8">아직 입찰 내역이 없습니다.</p>
                         @else
                             <div class="space-y-3">
-                                @foreach($auction->bids->sortByDesc('created_at') as $bid)
+                                @foreach($auction->bids->sortByDesc('amount') as $bid)
                                     <div class="flex justify-between items-center py-2 border-b last:border-0">
                                         <div>
                                             <span class="font-medium">{{ $bid->user->name }}</span>

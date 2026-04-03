@@ -31,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/auctions/{auction}', [AuctionController::class, 'update'])->name('auctions.update');
 
     Route::post('/auctions/{auction}/bids', [BidController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:30,1')
         ->name('bids.store');
 
     Route::post('/auctions/{auction}/auto-bid', [AutoBidController::class, 'store'])->name('auto-bid.store');
@@ -51,9 +51,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/my/auctions', [MyAuctionController::class, 'index'])->name('my.auctions');
 
     Route::get('/payments/{auction}/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
-    Route::post('/payments/{auction}/process', [PaymentController::class, 'process'])->name('payments.process');
+    Route::get('/payments/{auction}/status', [PaymentController::class, 'status'])->name('payments.status');
+    Route::get('/payments/{auction}/detail', [PaymentController::class, 'detail'])->name('payments.detail');
     Route::get('/my/payments', [PaymentController::class, 'myPayments'])->name('my.payments');
 });
+
+// 이니시스 returnUrl (GET/POST, CSRF+세션 미들웨어 제외 - 세션 쿠키를 건드리지 않음)
+Route::match(['get', 'post'], '/payments/{auction}/return', [PaymentController::class, 'handleReturn'])
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
+    ->name('payments.return');
 
 // Payment callback (no auth, no CSRF - server-to-server)
 Route::post('/payments/callback', [PaymentController::class, 'callback'])->name('payments.callback');

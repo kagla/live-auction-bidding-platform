@@ -1,58 +1,78 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BidWar - 실시간 경매 플랫폼
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 13.x 기반의 실시간 경매 입찰 플랫폼입니다. Laravel Reverb(WebSocket)를 활용한 실시간 입찰, 자동 마감 연장(스나이핑 방지), 자동 입찰 에이전트, 즉시구매, 이니시스 PG 결제 연동 등 경매 플랫폼에 필요한 핵심 기능을 제공합니다.
 
-## About Laravel
+## 주요 기능
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **실시간 입찰** - WebSocket(Laravel Reverb + Echo)을 통한 실시간 입찰 및 가격 갱신
+- **자동 마감 연장** - 마감 직전 입찰 시 자동으로 마감 시간 연장 (스나이핑 방지)
+- **자동 입찰 에이전트** - 최대 금액 설정 후 자동으로 입찰 대행
+- **즉시구매** - 즉시구매가로 경매 즉시 낙찰
+- **낙찰 알림** - 이메일 + 인앱 알림으로 낙찰 결과 통지
+- **이니시스 결제** - KG이니시스 PG 연동을 통한 안전한 결제
+- **관리자 대시보드** - 카테고리, 경매, 사용자, 문의, 결제 통합 관리
+- **경매 상품 Q&A** - 상품별 질문/답변 게시판
+- **채팅형 1:1 문의** - 실시간 채팅 방식의 고객 문의 시스템
+- **다중 이미지 업로드** - 상품 이미지 다중 업로드 및 갤러리 뷰
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 기술 스택
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| 구분 | 기술 |
+|------|------|
+| 백엔드 | Laravel 13.x |
+| 프론트엔드 | Blade + Tailwind CSS 3.x + Alpine.js 3.x |
+| 실시간 | Laravel Reverb + Echo |
+| 인증 | Laravel Breeze (Blade) |
+| 결제 | KG이니시스 (INIStdPay) |
+| DB | SQLite (개발) / MySQL (프로덕션) |
+| 큐 | Laravel Queue (database) |
+| 이미지 | Intervention Image |
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 설치 방법
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/kagla/live-auction-bidding-platform.git
+cd live-auction-bidding-platform
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan db:seed
+php artisan storage:link
+npm install && npm run build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## 실행 방법
 
-## Contributing
+```bash
+php artisan serve
+php artisan reverb:start    # WebSocket
+php artisan queue:work      # 큐 워커
+php artisan schedule:work   # 스케줄러 (경매 자동 종료/활성화)
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 테스트 계정
 
-## Code of Conduct
+| 역할 | 이메일 | 비밀번호 |
+|------|--------|----------|
+| 관리자 | admin@bidwar.kr | password |
+| 테스트1 | test1@bidwar.kr | password |
+| 테스트2 | test2@bidwar.kr | password |
+| 테스트3 | test3@bidwar.kr | password |
+| 테스트4 | test4@bidwar.kr | password |
+| 테스트5 | test5@bidwar.kr | password |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 테스트
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 데모
 
-## License
+https://live-auction.gnuboard.net
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 라이선스
+
+MIT

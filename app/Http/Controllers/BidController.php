@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\AuctionEnded;
 use App\Events\AuctionExtended;
 use App\Events\BidPlaced;
 use App\Models\Auction;
+use App\Notifications\AuctionSoldNotification;
+use App\Notifications\AuctionWonNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +34,36 @@ class BidController extends Controller
 
         $lastBid = $auction->bids()->latest()->first();
         if ($lastBid && $lastBid->user_id === auth()->id()) {
-            return back()->withErrors(['auction' => '이미 최고 입찰자입니다.']);
+            $msg = $lastBid->is_auto_bid
+                ? '자동 입찰로 현재 최고가(₩' . number_format($lastBid->amount) . ')를 보유 중입니다. 추가 입찰이 필요하지 않습니다.'
+                : '이미 최고 입찰자입니다. 현재가: ₩' . number_format($lastBid->amount);
+            return back()->withErrors(['auction' => $msg]);
+        }
+
+        // 입찰 금액이 즉시구매가 이상이면 즉시구매 처리
+        if ($auction->buy_now_price && $request->amount >= $auction->buy_now_price) {
+            DB::transaction(function () use ($request, $auction) {
+                $auction = Auction::lockForUpdate()->find($auction->id);
+
+                $auction->bids()->create([
+                    'user_id' => auth()->id(),
+                    'amount' => $auction->buy_now_price,
+                ]);
+
+                $auction->update([
+                    'status' => 'ended',
+                    'winner_id' => auth()->id(),
+                    'current_price' => $auction->buy_now_price,
+                    'bid_count' => $auction->bid_count + 1,
+                ]);
+            });
+
+            $auction->refresh();
+            auth()->user()->notify(new AuctionWonNotification($auction));
+            $auction->user->notify(new AuctionSoldNotification($auction, auth()->user()));
+            broadcast(new AuctionEnded($auction));
+
+            return redirect()->to(route('auctions.show', $auction) . '?tab=history')->with('success', '즉시구매가에 도달하여 낙찰되었습니다!');
         }
 
         DB::transaction(function () use ($request, $auction) {
@@ -59,6 +91,6 @@ class BidController extends Controller
 
         app(\App\Services\AutoBidService::class)->trigger($auction->fresh());
 
-        return back()->with('success', '입찰이 완료되었습니다!');
+        return redirect()->to(route('auctions.show', $auction) . '?tab=history')->with('success', '입찰이 완료되었습니다!');
     }
 }

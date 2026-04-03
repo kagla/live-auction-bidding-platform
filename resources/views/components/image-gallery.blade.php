@@ -26,7 +26,7 @@
                         src="{{ Storage::url(dirname($image->path) . '/thumbs/' . basename($image->path)) }}"
                         alt="Thumbnail {{ $index + 1 }}"
                         class="w-full h-full object-cover"
-                        onerror="this.src='{{ Storage::url($image->path) }}'"
+                        onerror="this.onerror=null;this.src='{{ Storage::url($image->path) }}';"
                     >
                 </button>
             @endforeach
